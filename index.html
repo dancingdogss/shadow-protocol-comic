@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shadow Protocol — Comic Timeline</title>
+<style>
+:root {
+  --bg:#070709; --ink:#eee8dc; --muted:#8a8678;
+  --blue:#6fd0ff; --violet:#b08bff; --red:#ff4d52;
+  --line:rgba(216,201,163,.18);
+}
+* { box-sizing:border-box; margin:0; padding:0; }
+html { scroll-behavior:smooth; }
+body {
+  background: radial-gradient(120% 80% at 50% -10%, rgba(40,70,110,.28), transparent 60%), var(--bg);
+  color:var(--ink);
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  overflow-x:hidden;
+}
+body::before {
+  content:""; position:fixed; inset:0; z-index:0; pointer-events:none;
+  background: repeating-linear-gradient(100deg, transparent 0 38px, rgba(160,190,220,.025) 38px 39px);
+  animation:rain 6s linear infinite;
+}
+@keyframes rain { from{background-position:0 0} to{background-position:0 39px} }
+.progress {
+  position:fixed; top:0; left:0; height:3px; width:0;
+  background:linear-gradient(90deg,var(--blue),var(--violet)); z-index:50;
+  box-shadow:0 0 12px var(--blue);
+}
+.topbar {
+  position:fixed; top:0; left:0; right:0; z-index:40;
+  display:flex; align-items:center; justify-content:space-between;
+  padding:12px 16px;
+  background:linear-gradient(180deg,rgba(7,7,9,.95),rgba(7,7,9,.65),rgba(7,7,9,0));
+  backdrop-filter:blur(4px);
+}
+.brand { font-weight:800; letter-spacing:3px; font-size:16px; }
+.brand b { color:var(--blue); }
+button {
+  color:var(--ink); background:rgba(255,255,255,.03);
+  border:1px solid var(--line); padding:8px 12px; border-radius:4px;
+  text-transform:uppercase; letter-spacing:2px; font-size:11px;
+}
+.drawer {
+  position:fixed; top:0; right:-340px; width:min(320px,90vw); height:100%; z-index:60;
+  background:rgba(10,11,15,.98); border-left:1px solid var(--line);
+  padding:70px 24px 24px; transition:right .25s ease; overflow-y:auto;
+}
+.drawer.open { right:0; }
+.drawer a {
+  display:block; color:var(--ink); text-decoration:none; padding:10px 0;
+  border-bottom:1px solid rgba(255,255,255,.06); font-size:14px;
+}
+.closebtn { position:absolute; top:18px; right:18px; font-size:26px; border:none; background:none; }
+.scrim { position:fixed; inset:0; background:rgba(0,0,0,.55); z-index:55; opacity:0; pointer-events:none; transition:.25s; }
+.scrim.open { opacity:1; pointer-events:auto; }
+.hero {
+  position:relative; z-index:1; min-height:100vh; display:flex; flex-direction:column;
+  align-items:center; justify-content:center; text-align:center; padding:30px 18px;
+}
+.symbol { color:var(--red); font-size:46px; filter:drop-shadow(0 0 18px rgba(255,77,82,.45)); }
+.kicker { margin-top:22px; color:var(--muted); letter-spacing:5px; font-size:12px; text-transform:uppercase; }
+h1 {
+  font-size:clamp(54px,17vw,140px); line-height:.85; margin-top:8px;
+  letter-spacing:4px; text-transform:uppercase;
+  background:linear-gradient(180deg,#fff,#9fb6c9 60%,#46566a);
+  -webkit-background-clip:text; background-clip:text; color:transparent;
+}
+.hero h2 { color:var(--violet); letter-spacing:7px; font-size:clamp(18px,5vw,36px); text-transform:uppercase; }
+.tag { max-width:560px; color:var(--muted); line-height:1.6; margin-top:26px; font-size:15px; }
+.reader { position:relative; z-index:1; max-width:930px; margin:0 auto; padding:28px 10px 90px; }
+.chapter { margin:58px auto 90px; }
+.chapter-head { text-align:center; margin-bottom:22px; }
+.label { color:var(--blue); letter-spacing:4px; font-size:11px; margin-bottom:10px; }
+.chapter h2 { font-size:clamp(28px,7vw,58px); line-height:1; letter-spacing:1px; text-transform:uppercase; }
+.page img {
+  width:100%; display:block; border:1px solid var(--line); border-radius:3px;
+  box-shadow:0 30px 80px rgba(0,0,0,.72),0 0 0 6px rgba(0,0,0,.45);
+  background:#111;
+}
+.reveal { opacity:0; transform:translateY(24px); transition:opacity .65s ease, transform .65s ease; }
+.reveal.shown { opacity:1; transform:none; }
+.end { position:relative; z-index:1; text-align:center; color:var(--muted); padding:60px 20px 90px; }
+.end h3 { color:var(--ink); font-size:34px; text-transform:uppercase; letter-spacing:3px; margin-bottom:12px; }
+@media(max-width:600px) {
+  .reader { padding:20px 8px 70px; }
+  .chapter { margin:48px auto 70px; }
+  .topbar { padding:10px 12px; }
+  .brand { font-size:14px; letter-spacing:2px; }
+}
+</style>
+</head>
+<body>
+<div class="progress" id="prog"></div>
+<div class="topbar">
+  <div class="brand">SHADOW <b>PROTOCOL</b></div>
+  <button id="menubtn">Chapters</button>
+</div>
+<div class="scrim" id="scrim"></div>
+<nav class="drawer" id="drawer">
+  <button class="closebtn" id="closebtn">&times;</button>
+  <a href="#page1">01 — Prologue — Before the Mask</a>
+<a href="#page2">02 — Chapter 0 — Fish Abyss Investigation</a>
+<a href="#page3">03 — Chapter 0 — Fish Abyss Takedown</a>
+<a href="#page4">04 — Chapter 1 — The Shadow Protocol</a>
+<a href="#page5">05 — Chapter 2 — Two Shadows. One Code. One City.</a>
+<a href="#page6">06 — Chapter 3 — New Allies. Same War.</a>
+<a href="#page7">07 — Chapter 3.5 — Patterns in the Dark</a>
+<a href="#page8">08 — Chapter 4 — The Message Between the Lines</a>
+</nav>
+<header class="hero" id="top">
+  <div class="symbol">❂</div>
+  <div class="kicker">A Graphic Novel Timeline</div>
+  <h1>Shadow Protocol</h1>
+  <h2>Comic Archive</h2>
+  <p class="tag">Original image order preserved. No plot changes.</p>
+</header>
+<main class="reader">
+
+<section class="chapter reveal" id="page1">
+  <div class="chapter-head">
+    <div class="label">TIMELINE ENTRY 01</div>
+    <h2>Prologue — Before the Mask</h2>
+  </div>
+  <figure class="page">
+    <img src="images/page-01.jpg" alt="Prologue — Before the Mask">
+  </figure>
+</section>
+
+
+<section class="chapter reveal" id="page2">
+  <div class="chapter-head">
+    <div class="label">TIMELINE ENTRY 02</div>
+    <h2>Chapter 0 — Fish Abyss Investigation</h2>
+  </div>
+  <figure class="page">
+    <img src="images/page-02.jpg" alt="Chapter 0 — Fish Abyss Investigation">
+  </figure>
+</section>
+
+
+<section class="chapter reveal" id="page3">
+  <div class="chapter-head">
+    <div class="label">TIMELINE ENTRY 03</div>
+    <h2>Chapter 0 — Fish Abyss Takedown</h2>
+  </div>
+  <figure class="page">
+    <img src="images/page-03.jpg" alt="Chapter 0 — Fish Abyss Takedown">
+  </figure>
+</section>
+
+
+<section class="chapter reveal" id="page4">
+  <div class="chapter-head">
+    <div class="label">TIMELINE ENTRY 04</div>
+    <h2>Chapter 1 — The Shadow Protocol</h2>
+  </div>
+  <figure class="page">
+    <img src="images/page-04.jpg" alt="Chapter 1 — The Shadow Protocol">
+  </figure>
+</section>
+
+
+<section class="chapter reveal" id="page5">
+  <div class="chapter-head">
+    <div class="label">TIMELINE ENTRY 05</div>
+    <h2>Chapter 2 — Two Shadows. One Code. One City.</h2>
+  </div>
+  <figure class="page">
+    <img src="images/page-05.jpg" alt="Chapter 2 — Two Shadows. One Code. One City.">
+  </figure>
+</section>
+
+
+<section class="chapter reveal" id="page6">
+  <div class="chapter-head">
+    <div class="label">TIMELINE ENTRY 06</div>
+    <h2>Chapter 3 — New Allies. Same War.</h2>
+  </div>
+  <figure class="page">
+    <img src="images/page-06.jpg" alt="Chapter 3 — New Allies. Same War.">
+  </figure>
+</section>
+
+
+<section class="chapter reveal" id="page7">
+  <div class="chapter-head">
+    <div class="label">TIMELINE ENTRY 07</div>
+    <h2>Chapter 3.5 — Patterns in the Dark</h2>
+  </div>
+  <figure class="page">
+    <img src="images/page-07.jpg" alt="Chapter 3.5 — Patterns in the Dark">
+  </figure>
+</section>
+
+
+<section class="chapter reveal" id="page8">
+  <div class="chapter-head">
+    <div class="label">TIMELINE ENTRY 08</div>
+    <h2>Chapter 4 — The Message Between the Lines</h2>
+  </div>
+  <figure class="page">
+    <img src="images/page-08.jpg" alt="Chapter 4 — The Message Between the Lines">
+  </figure>
+</section>
+
+</main>
+<footer class="end">
+  <h3>To Be Continued</h3>
+  <p>The city remembers what men try to erase.</p>
+</footer>
+<script>
+const drawer = document.getElementById('drawer');
+const scrim = document.getElementById('scrim');
+const openDrawer = () => { drawer.classList.add('open'); scrim.classList.add('open'); };
+const closeDrawer = () => { drawer.classList.remove('open'); scrim.classList.remove('open'); };
+document.getElementById('menubtn').addEventListener('click', openDrawer);
+document.getElementById('closebtn').addEventListener('click', closeDrawer);
+scrim.addEventListener('click', closeDrawer);
+document.querySelectorAll('.drawer a').forEach(a => a.addEventListener('click', closeDrawer));
+const prog = document.getElementById('prog');
+window.addEventListener('scroll', () => {
+  const h = document.documentElement.scrollHeight - window.innerHeight;
+  prog.style.width = ((window.scrollY / h) * 100) + '%';
+});
+const obs = new IntersectionObserver(entries => {
+  entries.forEach(e => { if(e.isIntersecting) e.target.classList.add('shown'); });
+}, {threshold:.08});
+document.querySelectorAll('.reveal').forEach(el => obs.observe(el));
+</script>
+</body>
+</html>
